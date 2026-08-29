@@ -386,7 +386,7 @@ footer .f-brand .dot{color:var(--coral);}
 .overlay.open{opacity:1;pointer-events:auto;}
 .drawer{
   position:fixed;top:0;right:-420px;width:400px;max-width:92vw;height:100%;
-  background:rgba(19,22,43,0.92);backdrop-filter:blur(20px);border-left:1px solid var(--line);
+  background:var(--surface);backdrop-filter:blur(20px);border-left:1px solid var(--line);
   z-index:100;transition:right .3s ease;display:flex;flex-direction:column;
 }
 .drawer.open{right:0;}
@@ -620,7 +620,7 @@ footer .f-brand .dot{color:var(--coral);}
 </section>
 
 <div class="discount-banner">
-  <span class="discount-text" data-i18n-html="discount_text">🔥 Faqat bugun: tanlangan modellarga <strong>-10% chegirma</strong></span>
+  <span class="discount-text">🔥 Faqat bugun: tanlangan modellarga <strong>-10% chegirma</strong></span>
   <span class="discount-timer" id="discountTimer">23:59:59</span>
 </div>
 
@@ -678,9 +678,10 @@ footer .f-brand .dot{color:var(--coral);}
 // ===== Til (i18n) =====
 // ===== Jonli kod monitoringi (Debug Logger) =====
 const debugLogs = [];
-// Ish vaqti o'zgaruvchilari — erta e'lon qilinadi, chunki applyLanguage() ularga murojaat qiladi
+// Ish vaqti va chegirma o'zgaruvchilari — erta e'lon qilinadi, chunki applyLanguage() ularga murojaat qiladi
 let workStartHour = 9;
 let workEndHour = 21;
+let currentDiscount = 10;
 
 function dlog(message, type){
   type = type || 'info';
@@ -868,6 +869,7 @@ function applyLanguage(lang){
   if(typeof renderCart === 'function') renderCart();
   if(typeof tickWorkingHours === 'function') tickWorkingHours();
   if(typeof renderFilters === 'function') renderFilters();
+  if(typeof updateDiscountBannerText === 'function') updateDiscountBannerText();
 }
 
 function applyTheme(theme){
@@ -2237,7 +2239,7 @@ function openCheckout(){
     const code = document.getElementById('promoCodeInput').value.trim().toUpperCase();
     const msgEl = document.getElementById('promoMsg');
     if(!code){ return; }
-    const promo = PROMO_CODES[code];
+    const promo = code === "BAYRAM" ? { type: "percent", value: currentDiscount } : PROMO_CODES[code];
     if(!promo){
       appliedDiscount = 0; appliedPromoCode = null;
       msgEl.textContent = "Bunday promo-kod topilmadi.";
@@ -2571,11 +2573,14 @@ setInterval(tickDiscountTimer, 1000);
 // Ish vaqti ko'rsatkichi — admin tahrirlashi mumkin, Firebase'da saqlanadi
 // ===== Mavsumiy/bayram bezaklari (sana asosida avtomatik) =====
 const HOLIDAYS = [
-  { name: "newyear", label: "🎄 Yangi yil muborak!", start: [12,25], end: [1,10], accent:"#3ddc97", accent2:"#ff5d72", emoji:"❄️" },
-  { name: "navroz",  label: "🌷 Navro'z bayrami muborak!", start: [3,15], end: [3,25], accent:"#7ed957", accent2:"#ffc857", emoji:"🌸" },
-  { name: "independence", label: "🇺🇿 Mustaqillik kuni muborak!", start: [8,25], end: [9,5], accent:"#00a99d", accent2:"#0099cc", emoji:"🎉" },
-  { name: "womensday", label: "🌷 8-Mart bayramingiz muborak!", start: [3,6], end: [3,9], accent:"#ff5d72", accent2:"#ffc857", emoji:"🌷" },
+  { name: "newyear", label: "🎄 Yangi yil muborak!", start: [12,25], end: [1,10], accent:"#3ddc97", accent2:"#ff5d72", emoji:"❄️", discount:30 },
+  { name: "navroz",  label: "🌷 Navro'z bayrami muborak!", start: [3,15], end: [3,25], accent:"#7ed957", accent2:"#ffc857", emoji:"🌸", discount:20 },
+  { name: "independence", label: "🇺🇿 Mustaqillik kuni muborak!", start: [8,25], end: [9,5], accent:"#00a99d", accent2:"#0099cc", emoji:"🎉", discount:25 },
+  { name: "womensday", label: "🌷 8-Mart bayramingiz muborak!", start: [3,6], end: [3,9], accent:"#ff5d72", accent2:"#ffc857", emoji:"🌷", discount:15 },
+  { name: "blackfriday", label: "🖤 Black Friday — yiliga bir marta!", start: [11,25], end: [11,29], accent:"#1a1a1a", accent2:"#ff5d72", emoji:"🛍️", discount:50 },
+  { name: "megasale", label: "⚡ Mega tozalash — yiliga bir marta!", start: [6,20], end: [6,23], accent:"#ffc857", accent2:"#ff3d5a", emoji:"💥", discount:70 },
 ];
+const DEFAULT_DISCOUNT = 10; // bayram bo'lmagan kunlardagi oddiy chegirma foizi
 
 function isDateInRange(month, day, start, end){
   const val = month*100 + day;
@@ -2590,12 +2595,23 @@ function isDateInRange(month, day, start, end){
 function getActiveHoliday(){
   const now = new Date();
   const month = now.getMonth()+1, day = now.getDate();
-  return HOLIDAYS.find(h => isDateInRange(month, day, h.start, h.end)) || null;
+  const dateHoliday = HOLIDAYS.find(h => isDateInRange(month, day, h.start, h.end));
+  if(dateHoliday) return dateHoliday;
+  // Sana bo'yicha bayram yo'q bo'lsa, JUMA kunini tekshiramiz (haftaning 5-kuni)
+  if(now.getDay() === 5){
+    return {
+      name: "friday", label: "🎉 Juma kuni maxsus chegirma!",
+      accent:"#3ddc97", accent2:"#ff5d72", emoji:"🎉", discount:50
+    };
+  }
+  return null;
 }
 
 function applyHolidayTheme(){
   const holiday = getActiveHoliday();
   const banner = document.getElementById('holidayBanner');
+  currentDiscount = holiday ? holiday.discount : DEFAULT_DISCOUNT;
+  updateDiscountBannerText();
   if(!holiday){
     if(banner) banner.style.display = "none";
     document.documentElement.style.removeProperty('--coral');
@@ -2608,6 +2624,17 @@ function applyHolidayTheme(){
     banner.style.display = "flex";
     banner.innerHTML = `${holiday.emoji} <span>${holiday.label}</span> ${holiday.emoji}`;
   }
+}
+
+function updateDiscountBannerText(){
+  const el = document.querySelector('.discount-text');
+  if(!el) return;
+  const templates = {
+    uz: `🔥 Faqat bugun: tanlangan modellarga <strong>-${currentDiscount}% chegirma</strong>`,
+    ru: `🔥 Только сегодня: <strong>скидка -${currentDiscount}%</strong> на выбранные модели`,
+    en: `🔥 Today only: <strong>-${currentDiscount}% off</strong> selected models`,
+  };
+  el.innerHTML = templates[currentLang] || templates.uz;
 }
 applyHolidayTheme();
 
