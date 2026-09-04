@@ -2239,7 +2239,12 @@ function openCheckout(){
     const code = document.getElementById('promoCodeInput').value.trim().toUpperCase();
     const msgEl = document.getElementById('promoMsg');
     if(!code){ return; }
-    const promo = code === "BAYRAM" ? { type: "percent", value: currentDiscount } : PROMO_CODES[code];
+    let promo = code === "BAYRAM" ? { type: "percent", value: currentDiscount } : PROMO_CODES[code];
+    // Bayram/juma/mega-sale kunlarida — har qanday to'g'ri promo-kod ham joriy kunlik foizni beradi
+    const activeHoliday = getActiveHoliday();
+    if(promo && activeHoliday){
+      promo = { type: "percent", value: activeHoliday.discount };
+    }
     if(!promo){
       appliedDiscount = 0; appliedPromoCode = null;
       msgEl.textContent = "Bunday promo-kod topilmadi.";
@@ -2578,7 +2583,7 @@ const HOLIDAYS = [
   { name: "independence", label: "🇺🇿 Mustaqillik kuni muborak!", start: [8,25], end: [9,5], accent:"#00a99d", accent2:"#0099cc", emoji:"🎉", discount:25 },
   { name: "womensday", label: "🌷 8-Mart bayramingiz muborak!", start: [3,6], end: [3,9], accent:"#ff5d72", accent2:"#ffc857", emoji:"🌷", discount:15 },
   { name: "blackfriday", label: "🖤 Black Friday — yiliga bir marta!", start: [11,25], end: [11,29], accent:"#1a1a1a", accent2:"#ff5d72", emoji:"🛍️", discount:50 },
-  { name: "megasale", label: "⚡ Mega tozalash — yiliga bir marta!", start: [6,20], end: [6,23], accent:"#ffc857", accent2:"#ff3d5a", emoji:"💥", discount:70 },
+  { name: "megasale", label: "⚡ Mega tozalash — yiliga bir marta!", start: [6,20], end: [6,23], accent:"#ffc857", accent2:"#ff3d5a", emoji:"💥", discount:50 },
 ];
 const DEFAULT_DISCOUNT = 10; // bayram bo'lmagan kunlardagi oddiy chegirma foizi
 
