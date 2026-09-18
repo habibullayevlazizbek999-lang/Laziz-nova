@@ -225,10 +225,39 @@ nav a:hover{color:var(--ink);}
 .orders-link-btn:hover{border-color:var(--coral);}
 .filters{display:flex;gap:9px;flex-wrap:wrap;}
 .holiday-banner{
-  align-items:center;justify-content:center;gap:10px;
-  padding:9px 5%;font-size:13.5px;font-weight:700;color:#fff;
-  background:linear-gradient(90deg, var(--coral), var(--green));
-  text-align:center;
+  position:relative;overflow:hidden;
+  align-items:center;justify-content:center;gap:14px;
+  padding:20px 5%;font-size:19px;font-weight:800;color:#fff;
+  background:linear-gradient(120deg, var(--coral), var(--green), var(--coral));
+  background-size:200% 200%;
+  animation:holidayGradientShift 6s ease-in-out infinite;
+  text-align:center;letter-spacing:0.2px;
+  box-shadow:0 4px 24px -6px rgba(0,0,0,0.35);
+}
+.holiday-banner::before{
+  content:"";position:absolute;top:0;left:-60%;width:40%;height:100%;
+  background:linear-gradient(100deg, transparent, rgba(255,255,255,0.35), transparent);
+  transform:skewX(-20deg);
+  animation:holidayShine 3.5s ease-in-out infinite;
+}
+.holiday-banner span{position:relative;z-index:1;display:inline-flex;align-items:center;gap:8px;}
+.holiday-banner .holiday-discount-pill{
+  background:rgba(255,255,255,0.22);border:1.5px solid rgba(255,255,255,0.4);
+  padding:4px 14px;border-radius:999px;font-family:'JetBrains Mono';font-weight:800;
+  font-size:16px;backdrop-filter:blur(4px);
+}
+@keyframes holidayGradientShift{
+  0%,100%{background-position:0% 50%;}
+  50%{background-position:100% 50%;}
+}
+@keyframes holidayShine{
+  0%{left:-60%;}
+  50%{left:130%;}
+  100%{left:130%;}
+}
+@media (max-width:780px){
+  .holiday-banner{font-size:15px;padding:16px 5%;gap:8px;flex-wrap:wrap;}
+  .holiday-banner .holiday-discount-pill{font-size:14px;padding:3px 11px;}
 }
 .discount-banner{
   background:linear-gradient(90deg, rgba(255,107,91,0.15), rgba(61,220,151,0.1));
@@ -517,6 +546,18 @@ footer .f-brand .dot{color:var(--coral);}
 .field{margin-bottom:14px;}
 .field label{font-size:12px;color:var(--ink-soft);display:block;margin-bottom:6px;font-weight:500;}
 .promo-row{display:flex;gap:8px;}
+.promo-edit-row{display:flex;gap:6px;margin-bottom:8px;align-items:center;}
+.promo-edit-row .promo-edit-code{flex:1.2;text-transform:uppercase;}
+.promo-edit-row .promo-edit-type{flex:1.3;}
+.promo-edit-row .promo-edit-value{flex:1;}
+.promo-edit-row input, .promo-edit-row select{
+  padding:8px 10px;border-radius:8px;border:1.5px solid var(--line);
+  background:var(--paper);color:var(--ink);font-size:12.5px;
+}
+.promo-edit-row .promo-edit-remove{
+  background:none;border:none;color:var(--ink-soft);cursor:pointer;font-size:15px;padding:0 4px;flex-shrink:0;
+}
+.promo-edit-row .promo-edit-remove:hover{color:var(--coral);}
 .promo-row input{flex:1;}
 .promo-msg{font-size:12px;margin-top:6px;}
 .promo-msg.success{color:var(--green);}
@@ -655,6 +696,7 @@ footer .f-brand .dot{color:var(--coral);}
   <button id="adminToggle" class="admin-toggle-btn" style="display:none;" onclick="toggleAdminMode()">🔒 Admin rejimi</button>
   <button id="addPhoneBtn" class="admin-toggle-btn" style="display:none;" onclick="openAddPhoneForm()">➕ Yangi telefon qo'shish</button>
   <button id="statsBtn" class="admin-toggle-btn" style="display:none;" onclick="openStats()">📊 Statistika</button>
+  <button id="promoBtn" class="admin-toggle-btn" style="display:none;" onclick="openPromoEditor()">🎟 Promo-kodlar</button>
 </footer>
 
 <div class="overlay" id="overlay"></div>
@@ -1383,7 +1425,7 @@ function handleImageUpload(id, fileInput){
 
 let favorites = new Set();
 loadCatalogAdditions().then(() =>
-  Promise.all([loadPriceOverrides(), loadImageOverrides(), loadNameOverrides(), loadContactInfo()])
+  Promise.all([loadPriceOverrides(), loadImageOverrides(), loadNameOverrides(), loadContactInfo(), loadPromoCodes()])
 ).then(() => renderProducts());
 favorites = loadFavorites(); // sevimlilar hozircha shaxsiy (brauzerga xos)
 let showOnlyFavorites = false;
@@ -1978,6 +2020,7 @@ function toggleAdminMode(){
     document.getElementById('addPhoneBtn').style.display = "none";
     document.getElementById('editContactBtn').style.display = "none";
     document.getElementById('statsBtn').style.display = "none";
+    document.getElementById('promoBtn').style.display = "none";
     tickWorkingHours();
     renderProducts();
     return;
@@ -2025,6 +2068,7 @@ function toggleAdminMode(){
         document.getElementById('addPhoneBtn').style.display = "inline-block";
         document.getElementById('editContactBtn').style.display = "inline-block";
         document.getElementById('statsBtn').style.display = "inline-block";
+        document.getElementById('promoBtn').style.display = "inline-block";
         tickWorkingHours();
         closeModal();
         renderProducts();
@@ -2131,11 +2175,90 @@ const DELIVERY_REGIONS = {
 };
 
 // Promo-kodlar: percent (foiz) yoki fixed (so'm)
-const PROMO_CODES = {
+let PROMO_CODES = {
   "NOVA10": { type: "percent", value: 10 },
   "WELCOME": { type: "fixed", value: 100000 },
   "FRIEND": { type: "percent", value: 5 },
 };
+
+function loadPromoCodes(){
+  return fetch(`${FIREBASE_DB_URL}/promoCodes.json`)
+    .then(res => res.json())
+    .then(data => {
+      if(data) PROMO_CODES = data;
+    })
+    .catch(err => console.error("Promo-kodlarni yuklashda xato:", err));
+}
+
+function savePromoCodes(){
+  fetch(`${FIREBASE_DB_URL}/promoCodes.json?auth=${firebaseIdToken}`, {
+    method: "PUT",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify(PROMO_CODES)
+  }).catch(err => console.error("Promo-kodlarni saqlashda xato:", err));
+}
+
+function openPromoEditor(){
+  const rows = Object.entries(PROMO_CODES).map(([code, p]) => `
+    <div class="promo-edit-row" data-code="${code}">
+      <input type="text" class="promo-edit-code" value="${code}" placeholder="KOD">
+      <select class="promo-edit-type">
+        <option value="percent" ${p.type==='percent'?'selected':''}>Foiz (%)</option>
+        <option value="fixed" ${p.type==='fixed'?'selected':''}>So'm</option>
+      </select>
+      <input type="number" class="promo-edit-value" value="${p.value}">
+      <button type="button" class="promo-edit-remove">✕</button>
+    </div>
+  `).join('');
+  document.getElementById('modalContent').innerHTML = `
+    <h3>🎟 Promo-kodlarni tahrirlash</h3>
+    <p class="sub">Kod, turi (foiz yoki so'm) va qiymatini o'zgartiring</p>
+    <div id="promoEditRows">${rows}</div>
+    <button type="button" class="btn btn-ghost" style="width:100%;margin-top:8px;font-size:13px;" id="addPromoRowBtn">+ Yangi promo-kod qo'shish</button>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" style="flex:1" id="cancelPromoEdit">Bekor qilish</button>
+      <button class="btn btn-primary" style="flex:1" id="savePromoEdit">Saqlash</button>
+    </div>
+  `;
+  document.getElementById('modalOverlay').classList.add('open');
+  document.getElementById('cancelPromoEdit').addEventListener('click', closeModal);
+
+  const wireRemove = () => {
+    document.querySelectorAll('.promo-edit-remove').forEach(btn => {
+      btn.onclick = () => btn.closest('.promo-edit-row').remove();
+    });
+  };
+  wireRemove();
+
+  document.getElementById('addPromoRowBtn').addEventListener('click', () => {
+    const div = document.createElement('div');
+    div.className = 'promo-edit-row';
+    div.innerHTML = `
+      <input type="text" class="promo-edit-code" placeholder="KOD">
+      <select class="promo-edit-type">
+        <option value="percent">Foiz (%)</option>
+        <option value="fixed">So'm</option>
+      </select>
+      <input type="number" class="promo-edit-value" value="10">
+      <button type="button" class="promo-edit-remove">✕</button>
+    `;
+    document.getElementById('promoEditRows').appendChild(div);
+    wireRemove();
+  });
+
+  document.getElementById('savePromoEdit').addEventListener('click', () => {
+    const newCodes = {};
+    document.querySelectorAll('.promo-edit-row').forEach(row => {
+      const code = row.querySelector('.promo-edit-code').value.trim().toUpperCase();
+      const type = row.querySelector('.promo-edit-type').value;
+      const value = parseInt(row.querySelector('.promo-edit-value').value) || 0;
+      if(code && value > 0) newCodes[code] = { type, value };
+    });
+    PROMO_CODES = newCodes;
+    savePromoCodes();
+    closeModal();
+  });
+}
 
 // ===== Do'stni taklif qilish (Referral) =====
 function getMyReferralCode(){
@@ -2255,7 +2378,8 @@ function openCheckout(){
     }
     appliedPromoCode = code;
     appliedDiscount = promo.type === "percent" ? Math.round(total * promo.value / 100) : promo.value;
-    msgEl.textContent = `Promo-kod qo'llandi: -${promo.type === "percent" ? promo.value + "%" : fmt(promo.value)}`;
+    const percentLabel = promo.type === "percent" ? `${promo.value}%` : "";
+    msgEl.textContent = `✅ Promo-kod qo'llandi: ${percentLabel ? `-${percentLabel} chegirma` : ""} — jami -${fmt(appliedDiscount)} pul minus qilinadi`;
     msgEl.className = "promo-msg success";
     document.getElementById('discountRow').style.display = "flex";
     document.getElementById('discountText').textContent = `-${fmt(appliedDiscount)}`;
@@ -2535,6 +2659,15 @@ renderFilters();
 renderProducts();
 renderCart();
 
+// URL orqali kelgan telefonni avtomatik ochish (masalan Telegram botdan "Saytda ko'rish" bosilganda)
+(function openPhoneFromUrl(){
+  const params = new URLSearchParams(window.location.search);
+  const phoneId = parseInt(params.get('phone'));
+  if(phoneId && products.some(p => p.id === phoneId)){
+    setTimeout(() => openProductDetail(phoneId), 400);
+  }
+})();
+
 // ===== PWA: Service Worker va "ilova sifatida o'rnatish" tugmasi =====
 if('serviceWorker' in navigator){
   window.addEventListener('load', () => {
@@ -2627,7 +2760,7 @@ function applyHolidayTheme(){
   document.documentElement.style.setProperty('--green', holiday.accent);
   if(banner){
     banner.style.display = "flex";
-    banner.innerHTML = `${holiday.emoji} <span>${holiday.label}</span> ${holiday.emoji}`;
+    banner.innerHTML = `<span>${holiday.emoji} ${holiday.label}</span><span class="holiday-discount-pill">-${holiday.discount}%</span><span>${holiday.emoji}</span>`;
   }
 }
 
