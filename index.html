@@ -1426,7 +1426,10 @@ function handleImageUpload(id, fileInput){
 let favorites = new Set();
 loadCatalogAdditions().then(() =>
   Promise.all([loadPriceOverrides(), loadImageOverrides(), loadNameOverrides(), loadContactInfo(), loadPromoCodes()])
-).then(() => renderProducts());
+).then(() => {
+  renderProducts();
+  openPhoneFromUrl(); // rasm/narx ma'lumotlari to'liq yuklangandan keyin ochamiz
+});
 favorites = loadFavorites(); // sevimlilar hozircha shaxsiy (brauzerga xos)
 let showOnlyFavorites = false;
 let sortOrder = "default"; // default | price_asc | price_desc
@@ -2660,13 +2663,14 @@ renderProducts();
 renderCart();
 
 // URL orqali kelgan telefonni avtomatik ochish (masalan Telegram botdan "Saytda ko'rish" bosilganda)
-(function openPhoneFromUrl(){
+// Bu funksiya real ma'lumotlar (rasm, narx) to'liq yuklangandan keyin chaqiriladi (yuqorida)
+function openPhoneFromUrl(){
   const params = new URLSearchParams(window.location.search);
   const phoneId = parseInt(params.get('phone'));
   if(phoneId && products.some(p => p.id === phoneId)){
-    setTimeout(() => openProductDetail(phoneId), 400);
+    openProductDetail(phoneId);
   }
-})();
+}
 
 // ===== PWA: Service Worker va "ilova sifatida o'rnatish" tugmasi =====
 if('serviceWorker' in navigator){
