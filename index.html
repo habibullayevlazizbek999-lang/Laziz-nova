@@ -689,7 +689,7 @@ footer .f-brand .dot{color:var(--coral);}
 
 <footer id="footer">
   <div class="f-brand">NOVA<span class="dot">.</span> Mobile</div>
-  <div id="footerContact"><span data-i18n="footer_city">Toshkent shahri</span> · <a href="https://t.me/nova_mobile_shop_bot" target="_blank" style="color:var(--green);font-weight:600;">🤖 Telegram bot</a> · <span data-i18n="footer_contact">Aloqa</span>: <a href="tel:+998900110813" style="color:var(--coral);font-weight:600;">+998 90 011 08 13</a></div>
+  <div id="footerContact"><span data-i18n="footer_city">Toshkent shahri</span> · <span data-i18n="footer_contact">Aloqa</span>: <a href="tel:+998900110813" style="color:var(--coral);font-weight:600;">+998 90 011 08 13</a></div>
   <div id="socialLinks" class="social-links"></div>
   <button class="admin-toggle-btn" onclick="openQrCode()">📱 QR-kod</button>
   <button id="editContactBtn" class="admin-toggle-btn" style="display:none;" onclick="openContactEditor()">✏️ Aloqani tahrirlash</button>
@@ -1199,7 +1199,6 @@ let contactInfo = {
   phone: "+998 90 011 08 13",
   phoneRaw: "+998900110813",
   city: "Toshkent shahri",
-  telegram: "https://t.me/nova_mobile_shop_bot",
   instagram: "",
   facebook: ""
 };
@@ -1212,7 +1211,6 @@ function loadContactInfo(){
       if(data.phone) contactInfo.phone = data.phone;
       if(data.phoneRaw) contactInfo.phoneRaw = data.phoneRaw;
       if(data.city) contactInfo.city = data.city;
-      if(data.telegram) contactInfo.telegram = data.telegram;
       if(data.instagram) contactInfo.instagram = data.instagram;
       if(data.facebook) contactInfo.facebook = data.facebook;
       renderContactFooter();
@@ -1231,7 +1229,7 @@ function saveContactInfo(){
 function renderContactFooter(){
   const el = document.getElementById('footerContact');
   if(el){
-    el.innerHTML = `<span data-i18n="footer_city">${contactInfo.city}</span> · <a href="${contactInfo.telegram}" target="_blank" style="color:var(--green);font-weight:600;">🤖 Telegram bot</a> · <span data-i18n="footer_contact">Aloqa</span>: <a href="tel:${contactInfo.phoneRaw}" style="color:var(--coral);font-weight:600;">${contactInfo.phone}</a>`;
+    el.innerHTML = `<span data-i18n="footer_city">${contactInfo.city}</span> · <span data-i18n="footer_contact">Aloqa</span>: <a href="tel:${contactInfo.phoneRaw}" style="color:var(--coral);font-weight:600;">${contactInfo.phone}</a>`;
   }
   const socialEl = document.getElementById('socialLinks');
   if(socialEl){
@@ -1347,7 +1345,6 @@ function openContactEditor(){
     <p class="sub">O'zgartirgandan keyin hammaga yangi ma'lumot ko'rinadi</p>
     <div class="field"><label>Shahar / manzil</label><input type="text" id="editCity" value="${contactInfo.city}"></div>
     <div class="field"><label>Telefon (ko'rinadigan)</label><input type="text" id="editPhone" value="${contactInfo.phone}" placeholder="+998 90 011 08 13"></div>
-    <div class="field"><label>Telegram bot linki</label><input type="text" id="editTelegram" value="${contactInfo.telegram}" placeholder="https://t.me/username"></div>
     <div class="field"><label>Instagram linki (ixtiyoriy)</label><input type="text" id="editInstagram" value="${contactInfo.instagram||''}" placeholder="https://instagram.com/username"></div>
     <div class="field"><label>Facebook linki (ixtiyoriy)</label><input type="text" id="editFacebook" value="${contactInfo.facebook||''}" placeholder="https://facebook.com/pagename"></div>
     <div class="modal-actions">
@@ -1361,7 +1358,6 @@ function openContactEditor(){
     contactInfo.city = document.getElementById('editCity').value.trim() || contactInfo.city;
     contactInfo.phone = document.getElementById('editPhone').value.trim() || contactInfo.phone;
     contactInfo.phoneRaw = contactInfo.phone.replace(/\s/g, '');
-    contactInfo.telegram = document.getElementById('editTelegram').value.trim() || contactInfo.telegram;
     contactInfo.instagram = document.getElementById('editInstagram').value.trim();
     contactInfo.facebook = document.getElementById('editFacebook').value.trim();
     saveContactInfo();
